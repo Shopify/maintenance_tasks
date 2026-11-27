@@ -25,6 +25,12 @@ module MaintenanceTasks
     # @api private
     class_attribute :active_record_enumerator_batch_size
 
+    # The options passed to ActiveRecord::Base.connected_to when loading an
+    # Active Record collection.
+    #
+    # @api private
+    class_attribute :collection_connection_options
+
     # @api private
     class_attribute :collection_builder_strategy, default: NullCollectionBuilder.new
 
@@ -169,6 +175,18 @@ module MaintenanceTasks
       # @param size [Integer] the number of records to fetch in a single query.
       def collection_batch_size(size)
         self.active_record_enumerator_batch_size = size
+      end
+
+      # Load an Active Record collection from a specific database, such as a
+      # read replica. The batch queries, and the count used for the progress
+      # total when the Task does not define #count, run inside
+      # ActiveRecord::Base.connected_to with these options. #process runs
+      # outside of it. Requires job-iteration 1.19.0 or later.
+      #
+      # @param options [Hash] the options for ActiveRecord::Base.connected_to,
+      #   such as role:, shard: and prevent_writes:.
+      def collection_connection(**options)
+        self.collection_connection_options = options
       end
 
       # Adds attribute names to sensitive arguments list.
