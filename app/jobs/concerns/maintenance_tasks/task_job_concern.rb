@@ -66,11 +66,20 @@ module MaintenanceTasks
       }
     end
 
+    def collection_around_query
+      options = @task.collection_connection_options
+      return unless options
+
+      ->(&query) { ActiveRecord::Base.connected_to(**options, &query) }
+    end
+
     def build_enumerator(_run, cursor:)
       cursor ||= deserialized_run_cursor
       self.cursor_position = cursor
       enumerator_builder = self.enumerator_builder
       @collection_enum = @task.enumerator_builder(cursor: cursor)
+
+      around_query = collection_around_query
 
       @collection_enum ||= case (collection = @task.collection)
       when :no_collection
@@ -78,6 +87,7 @@ module MaintenanceTasks
       when ActiveRecord::Relation
         options = { cursor: cursor, columns: @task.cursor_columns }
         options[:batch_size] = @task.active_record_enumerator_batch_size if @task.active_record_enumerator_batch_size
+        options[:around_query] = around_query if around_query
         enumerator_builder.active_record_on_records(collection, **options)
       when ActiveRecord::Batches::BatchEnumerator
         if collection.start || collection.finish
@@ -89,12 +99,9 @@ module MaintenanceTasks
 
         # For now, only support automatic count based on the enumerator for
         # batches
-        enumerator_builder.active_record_on_batch_relations(
-          collection.relation,
-          cursor: cursor,
-          batch_size: collection.batch_size,
-          columns: @task.cursor_columns,
-        )
+        options = { cursor: cursor, batch_size: collection.batch_size, columns: @task.cursor_columns }
+        options[:around_query] = around_query if around_query
+        enumerator_builder.active_record_on_batch_relations(collection.relation, **options)
       when Array
         enumerator_builder.build_array_enumerator(collection, cursor: cursor&.to_i)
       when BatchCsvCollectionBuilder::BatchCsv

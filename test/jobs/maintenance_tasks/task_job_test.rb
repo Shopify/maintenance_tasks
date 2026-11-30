@@ -924,6 +924,68 @@ module MaintenanceTasks
       TaskJob.perform_now(run)
     end
 
+    test "MaintenanceTasks::TaskJobConcern#build_enumerator provides collection_connection to active_record_on_records" do
+      Maintenance::UpdatePostsTask.any_instance.stubs(collection_connection_options: { role: :reading })
+
+      run = Run.create!(task_name: "Maintenance::UpdatePostsTask")
+
+      JobIteration::EnumeratorBuilder
+        .any_instance
+        .expects(:active_record_on_records)
+        .with(anything, has_key(:around_query))
+        .returns(NullCollectionBuilder.new)
+
+      TaskJob.perform_now(run)
+    end
+
+    test "MaintenanceTasks::TaskJobConcern#build_enumerator provides collection_connection to active_record_on_batch_relations" do
+      Maintenance::UpdatePostsInBatchesTask.any_instance.stubs(collection_connection_options: { role: :reading })
+
+      run = Run.create!(task_name: "Maintenance::UpdatePostsInBatchesTask")
+
+      JobIteration::EnumeratorBuilder
+        .any_instance
+        .expects(:active_record_on_batch_relations)
+        .with(anything, has_key(:around_query))
+        .returns(NullCollectionBuilder.new)
+
+      TaskJob.perform_now(run)
+    end
+
+    test "MaintenanceTasks::TaskJobConcern#build_enumerator omits around_query when the Task does not set collection_connection" do
+      run = Run.create!(task_name: "Maintenance::UpdatePostsTask")
+
+      JobIteration::EnumeratorBuilder
+        .any_instance
+        .expects(:active_record_on_records)
+        .with(anything, Not(has_key(:around_query)))
+        .returns(NullCollectionBuilder.new)
+
+      TaskJob.perform_now(run)
+    end
+
+    test "Active Record Relation tasks run the count and batch queries with collection_connection, and process outside of it" do
+      selects = record_post_selects_with_collection_connection("Maintenance::UpdatePostsTask") do
+        Maintenance::UpdatePostsTask.any_instance.expects(:process).twice
+          .with { !ActiveRecord::Base.current_preventing_writes }
+      end
+
+      assert_operator selects.size, :>=, 2
+      assert selects.any? { |sql, _| sql.start_with?("SELECT COUNT(*)") }, "Expected the count query to run"
+      assert selects.all? { |_, blocked| blocked }, "Expected every posts SELECT to run with collection_connection"
+    end
+
+    test "Active Record batch tasks run the count and batch queries with collection_connection, and process outside of it" do
+      selects = record_post_selects_with_collection_connection("Maintenance::UpdatePostsInBatchesTask") do
+        Maintenance::UpdatePostsInBatchesTask.any_instance.expects(:process).once
+          .with { !ActiveRecord::Base.current_preventing_writes }
+      end
+
+      assert_operator selects.size, :>=, 2
+      assert selects.any? { |sql, _| sql.start_with?("SELECT COUNT(*)") }, "Expected the count query to run"
+      assert selects.all? { |_, blocked| blocked }, "Expected every posts SELECT to run with collection_connection"
+    end
+
     test "array-based tasks have their count calculated implicitly" do
       Maintenance::TestTask.any_instance.expects(:process).once.with do
         @run.cancelling!
@@ -991,6 +1053,23 @@ module MaintenanceTasks
       # defaults
       assert_predicate(report, :handled)
       assert_equal(report.source, "maintenance-tasks")
+    end
+
+    private
+
+    def record_post_selects_with_collection_connection(task_name)
+      task_name.constantize.any_instance
+        .stubs(collection_connection_options: { role: :writing, prevent_writes: true })
+      yield
+
+      selects = []
+      record_select = ->(*, payload) do
+        selects << [payload[:sql], ActiveRecord::Base.current_preventing_writes] if payload[:sql].match?(/\ASELECT\b.*\bFROM "posts"/i)
+      end
+      ActiveSupport::Notifications.subscribed(record_select, "sql.active_record") do
+        TaskJob.perform_now(Run.create!(task_name: task_name))
+      end
+      selects
     end
   end
 end
