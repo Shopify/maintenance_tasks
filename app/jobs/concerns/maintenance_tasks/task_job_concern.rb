@@ -74,7 +74,7 @@ module MaintenanceTasks
 
       @collection_enum ||= case (collection = @task.collection)
       when :no_collection
-        enumerator_builder.build_once_enumerator(cursor: nil)
+        enumerator_builder.build_once_enumerator(cursor: cursor&.to_i)
       when ActiveRecord::Relation
         options = { cursor: cursor, columns: @task.cursor_columns }
         options[:batch_size] = @task.active_record_enumerator_batch_size if @task.active_record_enumerator_batch_size
