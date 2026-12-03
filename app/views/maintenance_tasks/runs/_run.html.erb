@@ -49,5 +49,12 @@
       <%= button_to 'Pause', pause_task_run_path(@task, run), class: 'button is-warning', disabled: @task.deleted? %>
       <%= button_to 'Cancel', cancel_task_run_path(@task, run), class: 'button is-danger' %>
     <% end %>
+    <% if run.throttling_toggleable? %>
+      <% if run.throttling_disabled? %>
+        <%= button_to 'Enable throttling', enable_throttling_task_run_path(@task, run), class: 'button is-info' %>
+      <% else %>
+        <%= button_to 'Disable throttling', disable_throttling_task_run_path(@task, run), class: 'button is-danger is-outlined' %>
+      <% end %>
+    <% end %>
   </div>
 </details>

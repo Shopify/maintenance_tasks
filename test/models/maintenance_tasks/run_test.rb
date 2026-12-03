@@ -262,6 +262,58 @@ module MaintenanceTasks
       refute run.changed?
     end
 
+    test "#reload_status reloads throttling_disabled" do
+      run = Run.create!(task_name: "Maintenance::UpdatePostsThrottledTask", status: :running)
+      Run.find(run.id).disable_throttling
+
+      run.reload_status
+      assert_predicate run, :throttling_disabled?
+      refute run.changed?
+    end
+
+    test "#throttling_disabled? is false by default" do
+      refute_predicate Run.new(task_name: "Maintenance::UpdatePostsThrottledTask"), :throttling_disabled?
+    end
+
+    test "#disable_throttling and #enable_throttling persist the flag without bumping the lock version" do
+      run = Run.create!(task_name: "Maintenance::UpdatePostsThrottledTask", status: :running)
+      original_lock_version = run.lock_version
+
+      run.disable_throttling
+      assert_predicate run.reload, :throttling_disabled?
+      assert_equal original_lock_version, run.lock_version
+
+      run.enable_throttling
+      refute_predicate run.reload, :throttling_disabled?
+      assert_equal original_lock_version, run.lock_version
+    end
+
+    test "#throttling_toggleable? is true for an active Run of a Task with throttle conditions" do
+      run = Run.new(task_name: "Maintenance::UpdatePostsThrottledTask", status: :running)
+      assert_predicate run, :throttling_toggleable?
+
+      run.status = :interrupted
+      assert_predicate run, :throttling_toggleable?
+    end
+
+    test "#throttling_toggleable? is false for a stopping or completed Run" do
+      run = Run.new(task_name: "Maintenance::UpdatePostsThrottledTask")
+      [:pausing, :cancelling, :cancelled, :succeeded, :errored].each do |status|
+        run.status = status
+        refute_predicate run, :throttling_toggleable?, "expected #{status} Run not to be toggleable"
+      end
+    end
+
+    test "#throttling_toggleable? is false for a Task without throttle conditions" do
+      run = Run.new(task_name: "Maintenance::UpdatePostsTask", status: :running)
+      refute_predicate run, :throttling_toggleable?
+    end
+
+    test "#throttling_toggleable? is false for a deleted Task" do
+      run = Run.new(task_name: "Maintenance::DoesNotExist", status: :running)
+      refute_predicate run, :throttling_toggleable?
+    end
+
     test "#reload_status does not use query cache" do
       run = Run.create!(task_name: "Maintenance::UpdatePostsTask")
       query_count = count_uncached_queries do

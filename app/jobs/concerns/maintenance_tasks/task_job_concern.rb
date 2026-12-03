@@ -120,9 +120,10 @@ module MaintenanceTasks
 
     def throttle_enumerator(collection_enum)
       @task.throttle_conditions.reduce(collection_enum) do |enum, condition|
+        throttle_on = condition[:throttle_on]
         enumerator_builder.build_throttle_enumerator(
           enum,
-          throttle_on: condition[:throttle_on],
+          throttle_on: -> { !@run.throttling_disabled? && throttle_on.call },
           backoff: condition[:backoff].call,
         )
       end

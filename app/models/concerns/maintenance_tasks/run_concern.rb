@@ -175,18 +175,14 @@ module MaintenanceTasks
     #
     # @return [MaintenanceTasks::Run] the Run record with its updated status.
     def reload_status
-      columns_to_reload = if locking_enabled?
-        [:status, self.class.locking_column]
-      else
-        [:status]
-      end
-      updated_status, updated_lock_version = self.class.uncached do
+      columns_to_reload = [:status]
+      columns_to_reload << self.class.locking_column if locking_enabled?
+      columns_to_reload << :throttling_disabled if throttling_toggle_supported?
+      values = self.class.uncached do
         self.class.where(id: id).pluck(*columns_to_reload).first
       end
-
-      self.status = updated_status
-      if updated_lock_version
-        self[self.class.locking_column] = updated_lock_version
+      columns_to_reload.zip(values).each do |column, value|
+        self[column] = value
       end
       clear_attribute_changes(columns_to_reload)
       self
@@ -481,6 +477,48 @@ module MaintenanceTasks
       return unless MaintenanceTasks.serialize_cursors_as_json
 
       self.cursor_is_json = true
+    end
+
+    # Returns whether the `throttling_disabled` column exists, i.e. whether the
+    # application has run the migration that adds it. Without the column,
+    # Runs always respect their Task's throttle conditions.
+    #
+    # @return [Boolean]
+    def throttling_toggle_supported?
+      has_attribute?(:throttling_disabled)
+    end
+
+    # Returns whether the Run has been told to ignore its Task's throttle
+    # conditions.
+    #
+    # @return [Boolean]
+    def throttling_disabled?
+      throttling_toggle_supported? && self[:throttling_disabled] == true
+    end
+
+    # Makes the Run ignore its Task's throttle conditions. A running job picks
+    # this up the next time it reloads the Run's status; an interrupted
+    # (throttled) job picks it up when it is re-enqueued after its backoff.
+    #
+    # The column is written directly, without bumping the lock version, so
+    # that it does not conflict with the job persisting its own progress.
+    def disable_throttling
+      update_column(:throttling_disabled, true) if throttling_toggle_supported?
+    end
+
+    # Makes the Run respect its Task's throttle conditions again.
+    def enable_throttling
+      update_column(:throttling_disabled, false) if throttling_toggle_supported?
+    end
+
+    # Returns whether the throttling toggle should be offered for this Run.
+    #
+    # @return [Boolean]
+    def throttling_toggleable?
+      throttling_toggle_supported? && active? && !stopping? &&
+        Task.named(task_name).throttle_conditions.any?
+    rescue Task::NotFoundError
+      false
     end
 
     # Returns whether the run is stale based on the staleness threshold.

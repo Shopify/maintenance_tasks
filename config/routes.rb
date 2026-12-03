@@ -7,6 +7,8 @@ MaintenanceTasks::Engine.routes.draw do
         post "pause"
         post "cancel"
         post "resume"
+        post "disable_throttling"
+        post "enable_throttling"
       end
     end
     get :runs, to: redirect("tasks/%{task_id}")

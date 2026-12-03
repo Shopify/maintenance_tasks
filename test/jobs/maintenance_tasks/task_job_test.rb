@@ -700,6 +700,45 @@ module MaintenanceTasks
       assert_predicate run.reload, :succeeded?
     end
 
+    test ".perform_now ignores throttle conditions when throttling is disabled for the Run" do
+      Maintenance::UpdatePostsThrottledTask.throttle = true
+      Maintenance::UpdatePostsThrottledTask.throttle_proc = true
+      run = Run.create!(task_name: "Maintenance::UpdatePostsThrottledTask")
+      run.disable_throttling
+      Maintenance::UpdatePostsThrottledTask
+        .any_instance
+        .expects(:process)
+        .times(Post.count)
+
+      TaskJob.perform_now(run)
+
+      assert_predicate run.reload, :succeeded?
+    ensure
+      Maintenance::UpdatePostsThrottledTask.throttle = false
+      Maintenance::UpdatePostsThrottledTask.throttle_proc = false
+    end
+
+    test ".perform_now stops throttling once throttling is disabled for an interrupted Run" do
+      Maintenance::UpdatePostsThrottledTask.throttle = true
+      Maintenance::UpdatePostsThrottledTask.throttle_proc = false
+      run = Run.create!(task_name: "Maintenance::UpdatePostsThrottledTask")
+      TaskJob.perform_now(run)
+
+      assert_predicate run.reload, :interrupted?
+
+      run.disable_throttling
+      Maintenance::UpdatePostsThrottledTask
+        .any_instance
+        .expects(:process)
+        .times(Post.count)
+
+      perform_enqueued_jobs
+
+      assert_predicate run.reload, :succeeded?
+    ensure
+      Maintenance::UpdatePostsThrottledTask.throttle = false
+    end
+
     test ".perform_now with a throttle doesn't enqueue a job if run is stopping" do
       run = Run.create!(task_name: "Maintenance::UpdatePostsThrottledTask")
       Maintenance::UpdatePostsThrottledTask.any_instance
