@@ -508,6 +508,39 @@ module MaintenanceTasks
       assert_predicate run.reload, :succeeded?
     end
 
+    test ".perform_now doesn't process a Task that uses no collection again when the job is interrupted after processing" do
+      JobIteration.stubs(interruption_adapter: -> { true })
+      Maintenance::NoCollectionTask.any_instance.expects(:process).once
+
+      run = Run.create!(task_name: "Maintenance::NoCollectionTask")
+      TaskJob.perform_now(run)
+
+      assert_predicate run.reload, :interrupted?
+      assert_equal "0", run.cursor
+
+      perform_enqueued_jobs
+
+      assert_predicate run.reload, :succeeded?
+    end
+
+    test ".perform_now doesn't process a Task that uses no collection again when the Run is paused after processing, then resumed" do
+      JobIteration.stubs(interruption_adapter: -> { true })
+      Maintenance::NoCollectionTask.any_instance.expects(:process).once
+
+      run = Run.create!(task_name: "Maintenance::NoCollectionTask")
+      TaskJob.perform_now(run)
+      run.pause
+      perform_enqueued_jobs
+
+      assert_predicate run.reload, :paused?
+      assert_equal "0", run.cursor
+
+      Runner.resume(run)
+      perform_enqueued_jobs
+
+      assert_predicate run.reload, :succeeded?
+    end
+
     test ".perform_now accepts a CSV collection to be performed in batches" do
       Maintenance::BatchImportPostsTask.any_instance.expects(:process).times(3)
 
