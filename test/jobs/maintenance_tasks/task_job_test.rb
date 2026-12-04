@@ -712,7 +712,7 @@ module MaintenanceTasks
 
       TaskJob.perform_now(run)
 
-      assert_predicate run.reload, :succeeded?
+      assert_predicate(run.reload, :succeeded?)
     ensure
       Maintenance::UpdatePostsThrottledTask.throttle = false
       Maintenance::UpdatePostsThrottledTask.throttle_proc = false
@@ -724,7 +724,7 @@ module MaintenanceTasks
       run = Run.create!(task_name: "Maintenance::UpdatePostsThrottledTask")
       TaskJob.perform_now(run)
 
-      assert_predicate run.reload, :interrupted?
+      assert_predicate(run.reload, :interrupted?)
 
       run.disable_throttling
       Maintenance::UpdatePostsThrottledTask
@@ -734,7 +734,7 @@ module MaintenanceTasks
 
       perform_enqueued_jobs
 
-      assert_predicate run.reload, :succeeded?
+      assert_predicate(run.reload, :succeeded?)
     ensure
       Maintenance::UpdatePostsThrottledTask.throttle = false
     end
