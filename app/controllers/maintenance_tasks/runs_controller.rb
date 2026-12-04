@@ -56,6 +56,18 @@ module MaintenanceTasks
       redirect_to(task_path(@run.task_name), alert: error.message)
     end
 
+    # Makes a Run ignore its Task's throttle conditions until re-enabled.
+    def disable_throttling
+      @run.disable_throttling
+      redirect_to(task_path(@run.task_name))
+    end
+
+    # Makes a Run respect its Task's throttle conditions again.
+    def enable_throttling
+      @run.enable_throttling
+      redirect_to(task_path(@run.task_name))
+    end
+
     private
 
     def set_run

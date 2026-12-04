@@ -467,6 +467,21 @@ module Maintenance
 end
 ```
 
+#### Disabling throttling for a Run
+
+Sometimes a throttle condition keeps a Run backing off when you would rather it
+finished, for example during a low-traffic window or an urgent backfill. While a
+Run of a Task with throttle conditions is active, its page shows a **Disable
+throttling** button. Once clicked, the Run ignores all of its Task's throttle
+conditions: a running job picks this up the next time it reloads the Run's
+status (see `MaintenanceTasks.status_reload_frequency`), and an interrupted (throttled) job picks it
+up when it is re-enqueued after its backoff. Click **Enable throttling** to make
+the Run respect its throttle conditions again.
+
+This is a per-Run setting stored in the `throttling_disabled` column. If your
+application has not run the migration that adds it, the button is not shown and
+Runs always respect their throttle conditions.
+
 ### Custom Task Parameters
 
 Tasks may need additional information, supplied via parameters, to run.

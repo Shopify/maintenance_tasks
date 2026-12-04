@@ -178,6 +178,32 @@ module MaintenanceTasks
       assert_text "Pausing…"
     end
 
+    test "disable and re-enable throttling for a Run" do
+      visit maintenance_tasks_path
+
+      click_on("Maintenance::UpdatePostsThrottledTask")
+      click_on "Run"
+      assert_text "Enqueued"
+
+      click_on "Disable throttling"
+      assert_button "Enable throttling"
+      assert_predicate Run.last, :throttling_disabled?
+
+      click_on "Enable throttling"
+      assert_button "Disable throttling"
+      refute_predicate Run.last, :throttling_disabled?
+    end
+
+    test "Disable throttling is not offered for a Task without throttle conditions" do
+      visit maintenance_tasks_path
+
+      click_on("Maintenance::UpdatePostsTask")
+      click_on "Run"
+      assert_text "Enqueued"
+
+      assert_no_button "Disable throttling"
+    end
+
     test "resume a Run" do
       visit maintenance_tasks_path
 
