@@ -402,6 +402,22 @@ module MaintenanceTasks
       assert_equal "1", run.reload.cursor
     end
 
+    test ".perform_now preserves the cursor when CSV download fails before iteration" do
+      run = Run.new(task_name: "Maintenance::ImportPostsTask", cursor: "1")
+      run.csv_file.attach(
+        io: file_fixture("sample.csv").open,
+        filename: "sample.csv",
+      )
+      run.save!
+
+      ActiveStorage::Blob.service.expects(:download).raises(IOError, "download failed")
+
+      TaskJob.perform_now(run)
+
+      assert_predicate run.reload, :errored?
+      assert_equal "1", run.reload.cursor
+    end
+
     test ".perform_now starts job from cursor position when job resumes" do
       @run.update!(cursor: "0")
 

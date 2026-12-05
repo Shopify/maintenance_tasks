@@ -154,6 +154,7 @@ module MaintenanceTasks
 
     def before_perform
       @run = arguments.first
+      self.cursor_position = deserialized_run_cursor
       @run.running
 
       if @run.running?
