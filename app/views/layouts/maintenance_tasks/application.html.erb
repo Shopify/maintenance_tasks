@@ -175,6 +175,26 @@
           }, 3000)
         }
         document.addEventListener('DOMContentLoaded', refresh)
+
+        const CSV_PREVIEW_LINE_COUNT = 10
+
+        async function previewCsvFile(event) {
+          if (event.target.id !== "csv_file") return
+
+          const preview = document.getElementById("csv_file_preview")
+          if (!preview) return
+
+          const file = event.target.files[0]
+          preview.hidden = !file
+          if (!file) {
+            preview.textContent = ""
+            return
+          }
+
+          const lines = (await file.text()).split(/\r?\n/)
+          preview.textContent = lines.slice(0, CSV_PREVIEW_LINE_COUNT).join("\n")
+        }
+        document.addEventListener("change", previewCsvFile)
       })()
     </script>
   </head>
