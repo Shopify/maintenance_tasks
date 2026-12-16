@@ -585,6 +585,39 @@ module Maintenance
 end
 ```
 
+### Loading the collection from a specific database
+
+Use the `collection_connection` macro to load an Active Record collection from
+a specific database, such as a read replica. It accepts the same options as
+[`ActiveRecord::Base.connected_to`][ar-connected-to] and requires the
+[job-iteration gem][job-iteration] 1.19.0 or later.
+
+[ar-connected-to]: https://api.rubyonrails.org/classes/ActiveRecord/ConnectionHandling.html#method-i-connected_to
+
+```ruby
+# app/tasks/maintenance/update_posts_task.rb
+
+module Maintenance
+  class UpdatePostsTask < MaintenanceTasks::Task
+    # Read the collection from the replica; #process still writes to the primary
+    collection_connection(role: :reading)
+
+    def collection
+      Post.all
+    end
+
+    def process(post)
+      post.update!(content: "New content!")
+    end
+  end
+end
+```
+
+The batch queries, and the count used for the progress total when the Task
+doesn't define `#count`, use this connection. `#process` runs on the job's
+connection, including any queries on the relations yielded by batch
+collections.
+
 ### Subscribing to instrumentation events
 
 If you are interested in actioning a specific task event, please refer to the
