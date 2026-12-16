@@ -137,6 +137,20 @@ module MaintenanceTasks
       Maintenance::UpdatePostsTask.collection_connection_options = nil
     end
 
+    test ".collection_connection rejects unsupported job-iteration versions" do
+      Gem.loaded_specs.fetch("job-iteration").stubs(:version).returns(Gem::Version.new("1.18.0"))
+
+      error = assert_raises(Gem::LoadError) do
+        Maintenance::UpdatePostsTask.collection_connection(role: :reading)
+      end
+
+      assert_includes(error.message, "job-iteration")
+      assert_includes(error.message, ">= 1.19.0")
+      assert_nil(Maintenance::UpdatePostsTask.collection_connection_options)
+    ensure
+      Maintenance::UpdatePostsTask.collection_connection_options = nil
+    end
+
     test ".status_reload_frequency defaults to global configuration" do
       task = Task.new
       assert_equal MaintenanceTasks.status_reload_frequency, task.status_reload_frequency

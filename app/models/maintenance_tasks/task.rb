@@ -186,6 +186,8 @@ module MaintenanceTasks
       # @param options [Hash] the options for ActiveRecord::Base.connected_to,
       #   such as role:, shard: and prevent_writes:.
       def collection_connection(**options)
+        gem("job-iteration", ">= 1.19.0")
+
         self.collection_connection_options = options
       end
 
