@@ -12,6 +12,7 @@
       <div class="container mb-4">
         <%= form.label :csv_file, class: "label" %>
         <%= form.file_field :csv_file, accept: "text/csv" %>
+        <pre id="csv_file_preview" class="mt-4" hidden></pre>
       </div>
     <% end %>
     <% parameter_names = @task.parameter_names %>

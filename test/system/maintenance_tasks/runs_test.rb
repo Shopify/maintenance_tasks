@@ -71,6 +71,25 @@ module MaintenanceTasks
       assert_text "Waiting to start."
     end
 
+    test "preview the first lines of the selected CSV file" do
+      csv = Tempfile.new(["preview", ".csv"])
+      csv.write((["title,content"] + (1..12).map { |i| "Title #{i},Content #{i}" }).join("\n"))
+      csv.close
+
+      visit(maintenance_tasks_path)
+
+      click_on("Maintenance::ImportPostsTask")
+      attach_file("csv_file", csv.path)
+
+      within("#csv_file_preview") do
+        assert_text("title,content")
+        assert_text("Title 9,Content 9")
+        assert_no_text("Title 10,Content 10")
+      end
+    ensure
+      csv&.unlink
+    end
+
     test "run a Task that accepts parameters" do
       visit maintenance_tasks_path
 

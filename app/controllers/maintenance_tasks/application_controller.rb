@@ -19,7 +19,7 @@ module MaintenanceTasks
       ] if defined?(Capybara::Lockstep)
       policy.script_src_elem(
         # <script> tag in app/views/layouts/maintenance_tasks/application.html.erb
-        "'sha256-e7zBJUHoiUeio4A9hs6APkxzQwUdr9sxH6nHLOXx/1A='",
+        "'sha256-nKzxv7Wm3GC0n5wBO/XKUN5Dlvcv6cslfShsALm0gR4='",
         # <script> tag for capybara-lockstep
         *capybara_lockstep_scripts,
       )
