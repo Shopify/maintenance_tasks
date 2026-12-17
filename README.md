@@ -396,6 +396,10 @@ serializing/deserializing the value if required. Note that if you've enabled
 deserialized. However for this to work, the cursor values must be
 JSON-serializable.
 
+Your enumerator must start after the item at the given `cursor`. An enumerator
+that ignores the `cursor` argument starts over every time the task is
+interrupted or resumed, and processes the same items again.
+
 ```ruby
 # app/tasks/maintenance/custom_enumerator_task.rb
 
