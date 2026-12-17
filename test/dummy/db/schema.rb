@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_01_19_151430) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_03_180000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -58,6 +58,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_01_19_151430) do
     t.integer "lock_version", default: 0, null: false
     t.text "metadata"
     t.boolean "cursor_is_json", default: false, null: false
+    t.boolean "throttling_disabled", default: false, null: false
     t.index ["task_name", "status", "created_at"], name: "index_maintenance_tasks_runs", order: { created_at: :desc }
   end
 

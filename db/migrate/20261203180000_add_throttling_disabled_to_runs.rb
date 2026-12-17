@@ -1,0 +1,7 @@
+# frozen_string_literal: true
+
+class AddThrottlingDisabledToRuns < ActiveRecord::Migration[7.2]
+  def change
+    add_column(:maintenance_tasks_runs, :throttling_disabled, :boolean, default: false, null: false)
+  end
+end
