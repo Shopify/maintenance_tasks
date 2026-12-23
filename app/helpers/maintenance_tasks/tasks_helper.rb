@@ -77,6 +77,15 @@ module MaintenanceTasks
       distance_of_time_in_words(0, run.time_running, include_seconds: true)
     end
 
+    # Checks if an argument or metadata value is long enough to be collapsed.
+    #
+    # @param value [String] the value to be displayed.
+    # @return [Boolean] whether the value exceeds the configured threshold.
+    def long_value?(value)
+      threshold = MaintenanceTasks.long_value_threshold
+      threshold ? value.length > threshold : false
+    end
+
     # Very simple syntax highlighter based on Ripper.
     #
     # It returns the same code except identifiers, keywords, etc. are wrapped

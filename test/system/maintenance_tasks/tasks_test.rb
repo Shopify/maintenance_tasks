@@ -129,6 +129,49 @@ module MaintenanceTasks
       assert_link "Disable auto-refresh", href: "#{task_path}?refresh=false"
     end
 
+    test "long argument and metadata values are collapsed" do
+      run = maintenance_tasks_runs(:update_posts_task_paused)
+      run.update!(
+        arguments: { short: "a" * 1024, long: "b" * 1025 },
+        metadata: { note: "c" * 1025 },
+      )
+
+      visit maintenance_tasks.task_path("Maintenance::UpdatePostsTask")
+
+      within "#run_#{run.id}" do
+        assert_selector "details.long-value:not([open])", count: 2
+        assert_selector "details.long-value > summary", text: "1,025 characters", count: 2
+        assert_no_selector "details.long-value", text: "a" * 1024
+      end
+    end
+
+    test "long non-hash metadata is collapsed" do
+      run = maintenance_tasks_runs(:update_posts_task_paused)
+      run.update!(metadata: "a" * 1025)
+
+      visit maintenance_tasks.task_path("Maintenance::UpdatePostsTask")
+
+      assert_selector "#run_#{run.id} details.long-value:not([open])", count: 1
+    end
+
+    test "expanded long values stay expanded after auto-refresh" do
+      run = maintenance_tasks_runs(:update_posts_task_paused)
+      run.update!(metadata: { expanded: "a" * 1025, collapsed: "b" * 1025 })
+      expanded = "[data-value-id='run_#{run.id}_metadata_expanded']"
+      collapsed = "[data-value-id='run_#{run.id}_metadata_collapsed']"
+
+      visit maintenance_tasks.task_path("Maintenance::UpdatePostsTask")
+
+      find("#{expanded} > summary").click
+      assert_selector "#{expanded}[open]"
+
+      run.update_column(:status, :running)
+
+      assert_selector "#run_#{run.id} > summary", text: "Running", wait: 5 # auto-refreshes every 3 seconds
+      assert_selector "#{expanded}[open]"
+      assert_selector "#{collapsed}:not([open])"
+    end
+
     test "hide the auto-refresh toggle when a Task has no active runs" do
       visit maintenance_tasks.task_path("Maintenance::ImportPostsTask")
 

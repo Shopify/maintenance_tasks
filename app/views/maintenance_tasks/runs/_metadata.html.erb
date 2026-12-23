@@ -1,6 +1,6 @@
-<%# locals: (metadata:) %>
+<%# locals: (metadata:, run_id:) %>
 
 <% if metadata.present? %>
   <h6 class="title is-6">Metadata:</h6>
-  <%= render "maintenance_tasks/runs/serializable", serializable: metadata %>
+  <%= render "maintenance_tasks/runs/serializable", serializable: metadata, id: "run_#{run_id}_metadata" %>
 <% end %>

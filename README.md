@@ -1435,6 +1435,19 @@ The value for `MaintenanceTasks.task_staleness_threshold` must be an
 `ActiveSupport::Duration`. If no value is specified, it will default to 30 days. This can be disabled
 by setting `MaintenanceTasks.task_staleness_threshold` to `false`.
 
+#### Configure when long values are collapsed
+
+Argument and metadata values longer than `MaintenanceTasks.long_value_threshold`
+characters are collapsed in the web UI, and can be expanded by clicking on them.
+If no value is specified, it will default to 1024.
+
+```ruby
+# config/initializers/maintenance_tasks.rb
+MaintenanceTasks.long_value_threshold = 512
+```
+
+Set it to `false` to always show values in full.
+
 ## Upgrading
 
 Use bundler to check for and upgrade to newer versions. After installing a new

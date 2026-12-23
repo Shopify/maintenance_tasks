@@ -73,9 +73,10 @@
         position:absolute;
         font-size: 16px
       }
-      details[open] summary:before {
+      details[open] > summary:before {
         content: "▼ ";
       }
+      .long-value code { overflow-wrap: anywhere; }
 
       .box {
         box-shadow: 0 0 6px 0 #0000001a,
@@ -151,6 +152,23 @@
             })
         }
 
+        function captureOpenLongValues(target) {
+          return new Set(
+            Array.from(
+              target.querySelectorAll("details.long-value[open]"),
+              details => details.dataset.valueId,
+            ),
+          )
+        }
+
+        function restoreOpenLongValues(target, openIds) {
+          target
+            .querySelectorAll("details.long-value")
+            .forEach(details => {
+              details.open = openIds.has(details.dataset.valueId)
+            })
+        }
+
         function refresh() {
           const target = document.querySelector("[data-refresh]")
           if (!target || !target.dataset.refresh) return
@@ -164,6 +182,7 @@
                 if (newTarget) {
                   const previousStates = captureProgressStates(target)
 
+                  restoreOpenLongValues(newTarget, captureOpenLongValues(target))
                   target.replaceWith(newTarget)
                   animateProgressBars(newTarget, previousStates)
                 }
