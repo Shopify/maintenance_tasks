@@ -175,7 +175,7 @@ module MaintenanceTasks
       @last_status_reload = Time.now
 
       @ticker = Ticker.new(MaintenanceTasks.ticker_delay) do |ticks, duration|
-        @run.persist_progress(ticks, duration)
+        @run.persist_progress(ticks, duration, serialized_cursor_position)
       end
     end
 
