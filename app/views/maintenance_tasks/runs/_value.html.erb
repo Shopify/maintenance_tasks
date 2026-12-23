@@ -1,0 +1,11 @@
+<%# locals: (value:, id:) %>
+
+<% content = value.include?("\n") ? tag.pre(value) : tag.code(value) %>
+<% if long_value?(value) %>
+  <details class="long-value" data-value-id="<%= id %>">
+    <summary class="mb-2"><span class="pl-5"><%= number_with_delimiter(value.length) %> characters</span></summary>
+    <%= content %>
+  </details>
+<% else %>
+  <%= content %>
+<% end %>

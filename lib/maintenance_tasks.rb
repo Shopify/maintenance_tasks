@@ -145,6 +145,15 @@ module MaintenanceTasks
   #  @return [ActiveSupport::Duration, false] time interval after which a task is considered stale.
   mattr_accessor :task_staleness_threshold, default: 30.days
 
+  # @!attribute long_value_threshold
+  #  @scope class
+  #  The number of characters above which argument and metadata values are
+  #  collapsed in the web UI. Defaults to 1024. Can be disabled by setting this
+  #  to `false`.
+  #
+  #  @return [Integer, false] the maximum length of a value shown expanded.
+  mattr_accessor :long_value_threshold, default: 1024
+
   NO_COUNT_DEFINED = Object.new
   NO_COUNT_DEFINED.define_singleton_method(:inspect) { "MaintenanceTasks::NO_COUNT_DEFINED" }
   NO_COUNT_DEFINED.freeze

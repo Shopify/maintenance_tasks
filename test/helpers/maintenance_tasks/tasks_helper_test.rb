@@ -54,6 +54,19 @@ module MaintenanceTasks
       assert_equal expected, status_tag("pausing")
     end
 
+    test "#long_value? is true only above the configured threshold" do
+      MaintenanceTasks.with(long_value_threshold: 10) do
+        refute long_value?("a" * 10)
+        assert long_value?("a" * 11)
+      end
+    end
+
+    test "#long_value? is false when the threshold is disabled" do
+      MaintenanceTasks.with(long_value_threshold: false) do
+        refute long_value?("a" * 10_000)
+      end
+    end
+
     test "#time_running_in_words reports the approximate time running of the given Run" do
       @run.time_running = 182.5
       assert_equal "3 minutes", time_running_in_words(@run)

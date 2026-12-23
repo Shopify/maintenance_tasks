@@ -1,6 +1,6 @@
-<%# locals: (arguments:) %>
+<%# locals: (arguments:, run_id:) %>
 
 <% if arguments.present? %>
   <h6 class="title is-6 has-text-weight-medium">Arguments:</h6>
-  <%= render "maintenance_tasks/runs/serializable", serializable: arguments %>
+  <%= render "maintenance_tasks/runs/serializable", serializable: arguments, id: "run_#{run_id}_arguments" %>
 <% end %>

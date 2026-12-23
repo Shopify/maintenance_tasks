@@ -11,7 +11,7 @@ module MaintenanceTasks
       policy.style_src_elem(
         BULMA_CDN,
         # <style> tag in app/views/layouts/maintenance_tasks/application.html.erb
-        "'sha256-b9tTK1UaF0U8792/A1vIUkeZwjPgECIOeKJdhYED06A='",
+        "'sha256-u38AVImWpN2mQLe7xG0PYXsAxfqlQpUZgT93F33ZfF0='",
       )
       capybara_lockstep_scripts = [
         "'sha256-1AoN3ZtJC5OvqkMgrYvhZjp4kI8QjJjO7TAyKYiDw+U='",
@@ -19,7 +19,7 @@ module MaintenanceTasks
       ] if defined?(Capybara::Lockstep)
       policy.script_src_elem(
         # <script> tag in app/views/layouts/maintenance_tasks/application.html.erb
-        "'sha256-e7zBJUHoiUeio4A9hs6APkxzQwUdr9sxH6nHLOXx/1A='",
+        "'sha256-YAR6p0VGjnFf/VUbfNvlGM2bnGpAT6rSn09kUeAhM7k='",
         # <script> tag for capybara-lockstep
         *capybara_lockstep_scripts,
       )

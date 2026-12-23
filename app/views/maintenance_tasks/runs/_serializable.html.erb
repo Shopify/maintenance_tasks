@@ -1,4 +1,4 @@
-<%# locals: (serializable:) %>
+<%# locals: (serializable:, id:) %>
 
 <% if serializable.present? %>
   <% case serializable %>
@@ -9,17 +9,13 @@
           <div class="is-family-monospace mb-2"><%= key %></div>
           <div class="is-flex justify-content">
             <% if !value.empty? %>
-              <% if value.include?("\n") %>
-                <pre><%= value %></pre>
-              <% else %>
-                <code><%= value %></code>
-              <% end %>
+              <%= render "maintenance_tasks/runs/value", value: value, id: "#{id}_#{key}" %>
             <% end %>
           </div>
         </div>
       <% end %>
     </div>
   <% else %>
-    <code><%= serializable.inspect %></code>
+    <%= render "maintenance_tasks/runs/value", value: serializable.inspect, id: id %>
   <% end %>
 <% end %>

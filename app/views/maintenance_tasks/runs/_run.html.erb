@@ -25,9 +25,9 @@
 
   <%= render "maintenance_tasks/runs/csv", run: run %>
   <%= tag.hr if run.csv_file.present? && run.arguments.present? %>
-  <%= render "maintenance_tasks/runs/arguments", arguments: run.masked_arguments %>
+  <%= render "maintenance_tasks/runs/arguments", arguments: run.masked_arguments, run_id: run.id %>
   <%= tag.hr if run.csv_file.present? || run.arguments.present? && run.metadata.present? %>
-  <%= render "maintenance_tasks/runs/metadata", metadata: run.metadata %>
+  <%= render "maintenance_tasks/runs/metadata", metadata: run.metadata, run_id: run.id %>
 
   <div class="buttons">
     <% if run.paused? %>
