@@ -155,26 +155,38 @@ module MaintenanceTasks
       assert_predicate run.reload, :succeeded?
     end
 
-    test "#persist_progress persists increments to tick count and time_running" do
+    test "#persist_progress persists increments to tick count and time_running and updates the cursor" do
       run = Run.create!(
         task_name: "Maintenance::UpdatePostsTask",
         tick_count: 40,
         time_running: 10.2,
       )
       run.tick_count = 21
-      run.persist_progress(2, 2)
+      run.persist_progress(2, 2, "my_cursor")
 
       assert_equal 21, run.tick_count # record is not used or updated
       assert_equal 42, run.reload.tick_count
       assert_equal 12.2, run.time_running
+      assert_equal "my_cursor", run.cursor
     end
 
-    test "#persist_progress increments the lock version in memory" do
+    test "#persist_progress increments the lock version in memory when cursor is not set" do
       run = Run.create!(
         task_name: "Maintenance::UpdatePostsTask",
         status: :running,
       )
-      run.persist_progress(2, 2)
+      run.persist_progress(2, 2, nil)
+      refute_predicate run, :changed?
+      lock_version = run.lock_version
+      assert_equal run.reload.lock_version, lock_version
+    end
+
+    test "#persist_progress increments the lock version in memory when cursor is set" do
+      run = Run.create!(
+        task_name: "Maintenance::UpdatePostsTask",
+        status: :running,
+      )
+      run.persist_progress(2, 2, "my_cursor")
       refute_predicate run, :changed?
       lock_version = run.lock_version
       assert_equal run.reload.lock_version, lock_version

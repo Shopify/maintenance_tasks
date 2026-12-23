@@ -129,14 +129,18 @@ module MaintenanceTasks
     end
 
     # Increments +tick_count+ by +number_of_ticks+ and +time_running+ by
-    # +duration+, both directly in the DB.
+    # +duration+, both directly in the DB. In addition, updates the cursor
+    # in the DB.
     # The attribute values are not set in the current instance, you need
     # to reload the record.
     #
     # @param number_of_ticks [Integer] number of ticks to add to tick_count.
     # @param duration [Float] the time in seconds that elapsed since the last
     #   increment of ticks.
-    def persist_progress(number_of_ticks, duration)
+    # @param cursor [String, nil] the next cursor to use if the run were to
+    #   be paused and resumed
+    def persist_progress(number_of_ticks, duration, cursor)
+      update_column(:cursor, cursor)
       self.class.update_counters(
         id,
         tick_count: number_of_ticks,
@@ -145,6 +149,9 @@ module MaintenanceTasks
       )
       if locking_enabled?
         locking_column = self.class.locking_column
+        # `update_column` does not increment the locking_column counter, but
+        # `update_counters` does, so the value of the locking column will
+        # increment by exactly 1.
         self[locking_column] += 1
         clear_attribute_change(locking_column)
       end
